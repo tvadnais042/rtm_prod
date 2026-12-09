@@ -5,14 +5,46 @@ CREATE TABLE IF NOT EXISTS Boards(
     type TEXT NOT NULL, 
     version INT NOT NULL,
     num INT NOT NULL,
-    power_draw REAL NOT NULL
+    event_ts TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS Visual_inspection(
+    board_ID TEXT NOT NULL,
+    passed BOOLEAN NOT NULL,
+    event_ts TEXT NOT NULL,
+    comment TEXT,
+    FOREIGN KEY(board_ID)
+        REFERENCES Boards (board_ID)
+            ON UPDATE CASCADE
+            ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS Photos(
+    board_ID TEXT NOT NULL PRIMARY KEY,
+    frontside BLOB NOT NULL,
+    backside BLOB NOT NULL,
+    event_ts TEXT NOT NULL,
+    FOREIGN KEY(board_ID)
+        REFERENCES Boards (board_ID)
+            ON UPDATE CASCADE
+            ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS Power(
+    board_ID TEXT NOT NULL PRIMARY KEY,
+    power_draw REAL NOT NULL,
+    event_ts TEXT NOT NULL,
+    FOREIGN KEY(board_ID)
+        REFERENCES Boards (board_ID)
+            ON UPDATE CASCADE
+            ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS BER_tests(
     board_ID TEXT NOT NULL,
     link INT NOT NULL,
     mezzanine INT NOT NULL,
-    time_start TEXT NOT NULL,
+    event_ts TEXT NOT NULL,
     rate REAL NOT NULL,
     bits_transmitted INT NOT NULL,
     errors INT NOT NULL,
@@ -23,7 +55,7 @@ CREATE TABLE IF NOT EXISTS BER_tests(
     TXDIFFSWING INT CHECK(mezzanine != 1 OR TXDIFFSWING IS NOT NULL),
     RXTERM INT CHECK(mezzanine != 1 OR RXTERM IS NOT NULL),
     GPIO_Q2 BOOLEAN CHECK(mezzanine != 1 OR GPIO_Q2 IS NULL),
-    PRIMARY KEY (board_ID, mezzanine, link, GPIO_Q2),
+    -- PRIMARY KEY (board_ID, mezzanine, link, GPIO_Q2),
     FOREIGN KEY (board_ID)
         REFERENCES Boards (board_ID)
             ON UPDATE CASCADE
@@ -33,11 +65,11 @@ CREATE TABLE IF NOT EXISTS BER_tests(
 CREATE TABLE IF NOT EXISTS eye_diagrams(
     board_ID TEXT NOT NULL,
     link INT NOT NULL,
-    time_start TEXT NOT NULL,
-    time_end TEXT NOT NULL,
+    event_ts TEXT NOT NULL,
+    event_ts_end TEXT NOT NULL,
+    SFP_serial TEXT NOT NULL,
     eye_csv BLOB NOT NULL,
     eye_img BLOB,
-    SFP_serial TEXT,
     PRIMARY KEY (board_ID,link),
     FOREIGN KEY (board_ID)
         REFERENCES Boards (board_ID)
@@ -48,7 +80,8 @@ CREATE TABLE IF NOT EXISTS eye_diagrams(
 CREATE TABLE IF NOT EXISTS eeproms(
     board_ID TEXT NOT NULL,
     data_blob BLOB NOT NULL,
-    slot INT NOT NULL CHECK(0 <= slot AND slot <= 4),    
+    slot INT NOT NULL CHECK(0 <= slot AND slot <= 4),   
+    event_ts TEXT NOT NULL, 
     PRIMARY KEY (board_ID,slot),
     FOREIGN KEY (board_ID)
         REFERENCES Boards (board_ID)
@@ -58,25 +91,45 @@ CREATE TABLE IF NOT EXISTS eeproms(
 
 CREATE TABLE IF NOT EXISTS ddmtds(
     board_ID TEXT NOT NULL,
-    time_start TEXT NOT NULL,
+    event_ts TEXT NOT NULL,
+    shift_hold_us INT NOT NULL,
+    step_size_multiplier INT NOT NULL,
+    trial INT NOT NULL,
+    pll_input TEXT NOT NULL,
     data_1 BLOB NOT NULL,
     data_2 BLOB NOT NULL,
     data_3 BLOB NOT NULL,
-    shift_hold_us INT NOT NULL,
-    step_size_multiplier INT NOT NULL,
-    ethernet BOOLEAN,
-    PRIMARY KEY (board_ID,shift_hold_us),
+    PRIMARY KEY (board_ID,shift_hold_us,trial),
     FOREIGN KEY (board_ID)
         REFERENCES Boards (board_ID)
             ON UPDATE CASCADE
             ON DELETE CASCADE
 ); 
 
+CREATE TABLE IF NOT EXISTS Ethernet(
+    board_ID TEXT NOT NULL,
+    passed BOOLEAN NOT NULL,
+    event_ts TEXT NOT NULL,
+    FOREIGN KEY (board_ID)
+        REFERENCES Boards (board_ID)
+            ON UPDATE CASCADE
+            ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS Ilas(
     board_ID TEXT NOT NULL,
-    time_start TEXT NOT NULL,
+    event_ts TEXT NOT NULL,
     rate REAL NOT NULL,
     ila_data BLOB NOT NULL,
+    FOREIGN KEY (board_ID)
+        REFERENCES Boards (board_ID)
+            ON UPDATE CASCADE
+            ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS I2C_addresses(
+    board_ID TEXT NOT NULL,
+    address INT NOT NULL, 
     FOREIGN KEY (board_ID)
         REFERENCES Boards (board_ID)
             ON UPDATE CASCADE
